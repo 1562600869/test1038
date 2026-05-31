@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自行车维修工作室管理系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .stats {
+            display: flex;
+            gap: 20px;
+            font-size: 14px;
+        }
+        .stat-item {
+            background: rgba(255,255,255,0.1);
+            padding: 10px 15px;
+            border-radius: 4px;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 10px 20px;
+            background: #ddd;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .tab.active {
+            background: #3498db;
+            color: white;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+            font-size: 18px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            margin-bottom: 5px;
+            font-weight: 500;
+            font-size: 13px;
+            color: #555;
+        }
+        input, select, textarea {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        tr:hover {
+            background: #f8f9fa;
+        }
+        .badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .badge-waiting { background: #f39c12; color: white; }
+        .badge-repairing { background: #3498db; color: white; }
+        .badge-parts { background: #9b59b6; color: white; }
+        .badge-done { background: #27ae60; color: white; }
+        .badge-lowstock { background: #e74c3c; color: white; }
+        .alert {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+        .modal.active {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .close-modal {
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        .action-buttons button {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚲 自行车维修工作室管理系统</h1>
+        <div class="stats" id="monthlyStats">
+            <div class="stat-item">本月工单: 0</div>
+            <div class="stat-item">本月收入: ¥0.00</div>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('parts')">零件库存</button>
+        <button class="tab" onclick="switchTab('orders')">维修工单</button>
+        <button class="tab" onclick="switchTab('alerts')">库存预警</button>
+    </div>
+
+    <div id="parts" class="tab-content active">
+        <div class="card">
+            <h2>添加零件</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>零件名称</label>
+                    <input type="text" id="partName" placeholder="如：刹车片">
+                </div>
+                <div class="form-group">
+                    <label>零件类型</label>
+                    <select id="partType">
+                        <option value="刹车">刹车</option>
+                        <option value="变速">变速</option>
+                        <option value="车轮">车轮</option>
+                        <option value="车架">车架</option>
+                        <option value="传动">传动</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>库存数量</label>
+                    <input type="number" id="partQuantity" value="0" min="0">
+                </div>
+                <div class="form-group">
+                    <label>单价(分)</label>
+                    <input type="number" id="partPrice" value="0" min="0">
+                </div>
+                <div class="form-group">
+                    <label>预警阈值</label>
+                    <input type="number" id="partThreshold" value="5" min="0">
+                </div>
+                <div class="form-group" style="justify-content: flex-end;">
+                    <button class="btn-primary" onclick="addPart()">添加零件</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>零件列表</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>名称</th>
+                        <th>类型</th>
+                        <th>库存</th>
+                        <th>单价</th>
+                        <th>预警阈值</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="partsTable"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="orders" class="tab-content">
+        <div class="card">
+            <h2>创建工单</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>客户姓名</label>
+                    <input type="text" id="orderCustomer" placeholder="客户姓名">
+                </div>
+                <div class="form-group">
+                    <label>联系电话</label>
+                    <input type="text" id="orderPhone" placeholder="联系电话">
+                </div>
+                <div class="form-group">
+                    <label>自行车描述</label>
+                    <input type="text" id="orderBike" placeholder="如：红色山地车">
+                </div>
+                <div class="form-group">
+                    <label>故障描述</label>
+                    <input type="text" id="orderFault" placeholder="故障描述">
+                </div>
+                <div class="form-group" style="justify-content: flex-end;">
+                    <button class="btn-primary" onclick="createOrder()">创建工单</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>工单列表</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>客户</th>
+                        <th>电话</th>
+                        <th>自行车</th>
+                        <th>故障</th>
+                        <th>状态</th>
+                        <th>金额</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="ordersTable"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="alerts" class="tab-content">
+        <div class="card">
+            <h2>⚠️ 库存预警</h2>
+            <div id="lowStockList"></div>
+        </div>
+    </div>
+
+    <div id="orderModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>工单详情</h3>
+                <span class="close-modal" onclick="closeModal()">&times;</span>
+            </div>
+            <div id="orderDetail"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+            
+            if (tabName === 'alerts') {
+                loadLowStock();
+            }
+        }
+
+        async function loadParts() {
+            const res = await fetch(`${API_BASE}/parts`);
+            const parts = await res.json();
+            const tbody = document.getElementById('partsTable');
+            tbody.innerHTML = parts.map(p => `
+                <tr>
+                    <td>${p.id}</td>
+                    <td>${p.name}</td>
+                    <td>${p.type}</td>
+                    <td class="${p.quantity < p.threshold ? 'badge-lowstock badge' : ''}">${p.quantity}</td>
+                    <td>¥${(p.price / 100).toFixed(2)}</td>
+                    <td>${p.threshold}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn-danger" onclick="deletePart(${p.id})">删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function addPart() {
+            const part = {
+                name: document.getElementById('partName').value,
+                type: document.getElementById('partType').value,
+                quantity: parseInt(document.getElementById('partQuantity').value),
+                price: parseInt(document.getElementById('partPrice').value),
+                threshold: parseInt(document.getElementById('partThreshold').value)
+            };
+
+            if (!part.name) {
+                alert('请输入零件名称');
+                return;
+            }
+
+            await fetch(`${API_BASE}/parts`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(part)
+            });
+
+            document.getElementById('partName').value = '';
+            document.getElementById('partQuantity').value = '0';
+            document.getElementById('partPrice').value = '0';
+            loadParts();
+        }
+
+        async function deletePart(id) {
+            if (!confirm('确定删除此零件？')) return;
+            await fetch(`${API_BASE}/parts/${id}`, { method: 'DELETE' });
+            loadParts();
+        }
+
+        async function loadOrders() {
+            const res = await fetch(`${API_BASE}/orders`);
+            const orders = await res.json();
+            const tbody = document.getElementById('ordersTable');
+            
+            const statusBadge = {
+                '待修': 'badge-waiting',
+                '修理中': 'badge-repairing',
+                '等待零件': 'badge-parts',
+                '已完成': 'badge-done'
+            };
+
+            tbody.innerHTML = orders.map(o => `
+                <tr>
+                    <td>${o.id}</td>
+                    <td>${o.customer}</td>
+                    <td>${o.phone}</td>
+                    <td>${o.bike_desc || '-'}</td>
+                    <td>${o.fault_desc || '-'}</td>
+                    <td><span class="badge ${statusBadge[o.status]}">${o.status}</span></td>
+                    <td>¥${(o.total_income / 100).toFixed(2)}</td>
+                    <td>${o.created_at}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn-primary" onclick="viewOrder(${o.id})">详情</button>
+                            ${o.status !== '已完成' ? `
+                                <button class="btn-success" onclick="updateStatus(${o.id}, '修理中')">开始</button>
+                                <button class="btn-warning" onclick="updateStatus(${o.id}, '等待零件')">等零件</button>
+                                <button class="btn-success" onclick="updateStatus(${o.id}, '已完成')">完成</button>
+                            ` : ''}
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function createOrder() {
+            const order = {
+                customer: document.getElementById('orderCustomer').value,
+                phone: document.getElementById('orderPhone').value,
+                bike_desc: document.getElementById('orderBike').value,
+                fault_desc: document.getElementById('orderFault').value,
+                status: '待修'
+            };
+
+            if (!order.customer || !order.phone) {
+                alert('请填写客户姓名和电话');
+                return;
+            }
+
+            await fetch(`${API_BASE}/orders`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(order)
+            });
+
+            document.getElementById('orderCustomer').value = '';
+            document.getElementById('orderPhone').value = '';
+            document.getElementById('orderBike').value = '';
+            document.getElementById('orderFault').value = '';
+            loadOrders();
+            loadStats();
+        }
+
+        async function updateStatus(id, status) {
+            await fetch(`${API_BASE}/orders/status`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, status })
+            });
+            loadOrders();
+            loadStats();
+        }
+
+        async function viewOrder(id) {
+            const res = await fetch(`${API_BASE}/orders/${id}/parts`);
+            const parts = await res.json();
+            const partsRes = await fetch(`${API_BASE}/parts`);
+            const allParts = await partsRes.json();
+
+            const total = parts.reduce((sum, p) => sum + p.total_price, 0);
+
+            document.getElementById('orderDetail').innerHTML = `
+                <h4>使用零件 (总计: ¥${(total / 100).toFixed(2)})</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>零件</th>
+                            <th>数量</th>
+                            <th>单价</th>
+                            <th>小计</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${parts.length ? parts.map(p => `
+                            <tr>
+                                <td>${p.part_name}</td>
+                                <td>${p.quantity}</td>
+                                <td>¥${(p.unit_price / 100).toFixed(2)}</td>
+                                <td>¥${(p.total_price / 100).toFixed(2)}</td>
+                                <td><button class="btn-danger" onclick="removePart(${id}, ${p.id})">删除</button></td>
+                            </tr>
+                        `).join('') : '<tr><td colspan="5">暂无使用零件</td></tr>'}
+                    </tbody>
+                </table>
+                
+                <h4 style="margin-top: 20px;">添加零件</h4>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>选择零件</label>
+                        <select id="addPartSelect">
+                            ${allParts.map(p => `<option value="${p.id}" data-stock="${p.quantity}">${p.name} (库存: ${p.quantity}, ¥${(p.price / 100).toFixed(2)})</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>数量</label>
+                        <input type="number" id="addPartQty" value="1" min="1">
+                    </div>
+                    <div class="form-group" style="justify-content: flex-end;">
+                        <button class="btn-primary" onclick="addPartToOrder(${id})">添加</button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('orderModal').classList.add('active');
+        }
+
+        async function addPartToOrder(orderId) {
+            const partId = parseInt(document.getElementById('addPartSelect').value);
+            const quantity = parseInt(document.getElementById('addPartQty').value);
+
+            const res = await fetch(`${API_BASE}/orders/${orderId}/parts`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ part_id: partId, quantity })
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                alert(err.error);
+                return;
+            }
+
+            viewOrder(orderId);
+            loadOrders();
+            loadParts();
+        }
+
+        async function removePart(orderId, id) {
+            if (!confirm('确定移除此零件？库存将自动恢复。')) return;
+            await fetch(`${API_BASE}/orders/${orderId}/parts/${id}`, { method: 'DELETE' });
+            viewOrder(orderId);
+            loadOrders();
+            loadParts();
+        }
+
+        function closeModal() {
+            document.getElementById('orderModal').classList.remove('active');
+        }
+
+        async function loadLowStock() {
+            const res = await fetch(`${API_BASE}/parts/lowstock`);
+            const parts = await res.json();
+            const container = document.getElementById('lowStockList');
+
+            if (parts.length === 0) {
+                container.innerHTML = '<div class="alert">✅ 所有零件库存充足！</div>';
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="alert">⚠️ 以下零件库存低于预警阈值</div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>名称</th>
+                            <th>类型</th>
+                            <th>当前库存</th>
+                            <th>预警阈值</th>
+                            <th>差额</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${parts.map(p => `
+                            <tr>
+                                <td>${p.id}</td>
+                                <td>${p.name}</td>
+                                <td>${p.type}</td>
+                                <td class="badge badge-lowstock">${p.quantity}</td>
+                                <td>${p.threshold}</td>
+                                <td class="badge badge-lowstock">-${p.threshold - p.quantity}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        async function loadStats() {
+            const res = await fetch(`${API_BASE}/stats`);
+            const stats = await res.json();
+            document.getElementById('monthlyStats').innerHTML = `
+                <div class="stat-item">本月工单: ${stats.order_count}</div>
+                <div class="stat-item">本月收入: ¥${(stats.total_income / 100).toFixed(2)}</div>
+            `;
+        }
+
+        loadParts();
+        loadOrders();
+        loadStats();
+    </script>
+</body>
+</html>
